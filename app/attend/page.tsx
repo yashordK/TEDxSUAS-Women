@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 /** Payment QR for one amount, as a data URL. */
 const qr = (amount: number) =>
   QRCode.toDataURL(
-    `upi://pay?pa=${encodeURIComponent(site.upi.id)}&pn=${encodeURIComponent(site.upi.name)}&am=${amount}&cu=INR&tn=${encodeURIComponent(site.name)}`,
+    `upi://pay?pa=${encodeURIComponent(site.upiId)}&pn=${encodeURIComponent(`${site.name} organising team`)}&am=${amount}&cu=INR&tn=${encodeURIComponent(site.name)}`,
     { margin: 2, width: 480 },
   );
 

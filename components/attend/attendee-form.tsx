@@ -339,11 +339,11 @@ function Payment({ fee, qr }: { fee: number; qr: string }) {
         <p className="eyebrow text-red-text">Pay by UPI</p>
         <p className="display mt-3 text-4xl">{inr(fee)}</p>
         <p className="mt-4 text-sm text-grey">Scan the code, or pay this UPI ID from any app:</p>
-        <p className="mt-1 break-all font-mono text-white">{site.upi.id}</p>
-        <p className="text-sm text-grey">Check the name shows as {site.upi.name}.</p>
+        <p className="mt-1 break-all font-mono text-white">{site.upiId}</p>
+        <p className="text-sm text-grey">This goes to the {site.name} organising team. Your UPI app may show a team member&apos;s name.</p>
         <button
           type="button"
-          onClick={() => navigator.clipboard?.writeText(site.upi.id).then(() => setCopied(true), () => {})}
+          onClick={() => navigator.clipboard?.writeText(site.upiId).then(() => setCopied(true), () => {})}
           className="mt-3 text-sm font-semibold text-white underline decoration-red underline-offset-4"
         >
           <span aria-live="polite">{copied ? "Copied" : "Copy UPI ID"}</span>

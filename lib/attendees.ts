@@ -21,7 +21,7 @@ async function registered() {
 
 /** "soon" until the organisers' UPI ID is set; "full" once the limit is reached. */
 export async function registrationState(): Promise<"open" | "full" | "soon"> {
-  if (!site.upi.id || !site.upi.name) return "soon";
+  if (!site.upiId) return "soon";
   return (await registered()) >= site.attendeeLimit ? "full" : "open";
 }
 
