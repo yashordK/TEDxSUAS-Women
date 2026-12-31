@@ -108,6 +108,15 @@ const updateSchema = z.object({
 });
 
 export async function updateApplication(_: FormState, form: FormData): Promise<FormState> {
+  return saveReview("application", form);
+}
+
+export async function updateAttendee(_: FormState, form: FormData): Promise<FormState> {
+  return saveReview("attendee", form);
+}
+
+/** Status + notes for a speaker application or an attendee, with activity log entries. */
+async function saveReview(type: "application" | "attendee", form: FormData): Promise<FormState> {
   const me = await requireAdmin();
   const parsed = updateSchema.safeParse({
     id: form.get("id"),
@@ -115,24 +124,40 @@ export async function updateApplication(_: FormState, form: FormData): Promise<F
     notes: String(form.get("notes") ?? ""),
   });
   if (!parsed.success) return { error: "Couldn't save: invalid status or notes." };
-  const { id, status, notes } = parsed.data;
-  const A = schema.speakerApplications;
+  const { id, notes } = parsed.data;
+  let { status } = parsed.data;
+  const A = type === "attendee" ? schema.attendees : schema.speakerApplications;
 
   const [before] = await d()
     .select({ status: A.status, notes: A.notes, refCode: A.refCode, fullName: A.fullName })
     .from(A)
     .where(eq(A.id, id))
     .limit(1);
-  if (!before) return { error: "That application no longer exists." };
+  if (!before) return { error: "That entry no longer exists." };
   const newNotes = notes?.trim() || null;
+  const who = `${before.fullName} (${before.refCode})`;
+  const target = { type, id };
+
+  if (type === "attendee") {
+    const T = schema.attendees;
+    const paid = form.get("paymentVerified") === "on";
+    const changed = await d()
+      .update(T)
+      .set({ paymentVerified: paid })
+      .where(and(eq(T.id, id), ne(T.paymentVerified, paid)))
+      .returning({ id: T.id });
+    if (changed.length) {
+      // Paid means they have a place, unless the organiser picked another status in the same save.
+      if (paid && status === before.status && (status === "new" || status === "shortlisted")) status = "confirmed";
+      await logActivity(me, "payment_checked", `marked payment from ${who} as ${paid ? "received" : "not verified"}`, target);
+    }
+  }
 
   await d()
     .update(A)
     .set({ status, notes: newNotes, updatedAt: new Date(), updatedBy: me.email })
     .where(eq(A.id, id));
 
-  const who = `${before.fullName} (${before.refCode})`;
-  const target = { type: "application" as const, id };
   if (before.status !== status) {
     await logActivity(
       me,

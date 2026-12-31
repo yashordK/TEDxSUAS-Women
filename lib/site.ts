@@ -33,6 +33,13 @@ export const site = {
     website: "https://www.suas.ac.in",
   },
 
+  // Attendee fee in rupees. SUAS students pay only once shortlisted; everyone else pays by UPI to register.
+  fees: { suas: 1200, other: 1500, professional: 1500 },
+  // Registrations close at these numbers: SUAS students (then shortlisted), and everyone else (first come, first served).
+  attendeeLimits: { suas: 200, outside: 50 },
+  // Where fees are paid. The attendee form stays closed ("Opening soon") until this is set.
+  upiId: process.env.NEXT_PUBLIC_UPI_ID?.trim() ?? "",
+
   // TEDxSUAS reel shown in the About section until we have our own film.
   featuredReel: "https://www.instagram.com/reel/Dedt41Fonyq/",
 
@@ -65,4 +72,8 @@ export const nav = [
   { label: "Speakers", href: "/#speakers" },
   { label: "Team", href: "/#team" },
   { label: "Venue", href: "/#venue" },
+  { label: "Attend", href: "/attend" },
 ] as const;
+
+/** 1200 → ₹1,200 */
+export const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;

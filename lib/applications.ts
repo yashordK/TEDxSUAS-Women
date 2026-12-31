@@ -7,12 +7,12 @@ import { logActivity } from "@/lib/admin/activity";
 import type { SpeakerApplication } from "@/lib/schemas/speaker";
 import type { NewSpeakerApplicationRow } from "@/lib/db/schema";
 
-/** TXSW-27-XXXX, no look-alike characters (0/O, 1/I). */
-export function makeRefCode() {
+/** TXSW-27-XXXX (speakers) or TXSA-27-XXXX (attendees), no look-alike characters (0/O, 1/I). */
+export function makeRefCode(prefix: "TXSW" | "TXSA" = "TXSW") {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const bytes = randomBytes(4);
   const tail = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
-  return `TXSW-27-${tail}`;
+  return `${prefix}-27-${tail}`;
 }
 
 export function toRow(a: SpeakerApplication, refCode: string): NewSpeakerApplicationRow {

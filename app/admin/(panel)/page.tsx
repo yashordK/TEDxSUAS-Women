@@ -14,6 +14,7 @@ export default async function OverviewPage() {
     { label: "Applications", value: o.total, sub: `${o.thisWeek} this week`, href: "/admin/applications" },
     { label: "Pending review", value: o.statusCounts.new, sub: "Waiting for a decision", href: "/admin/applications?status=new", accent: o.statusCounts.new > 0 },
     { label: "Shortlisted", value: o.statusCounts.shortlisted, sub: `${o.statusCounts.confirmed} confirmed`, href: "/admin/applications?status=shortlisted" },
+    { label: "Attendees", value: o.attendees.total, sub: `${o.attendees.pending} pending review`, href: "/admin/attendees", accent: o.attendees.pending > 0 },
     { label: "Open queries", value: o.openQueries, sub: "Questions from visitors", href: "/admin/queries", accent: o.openQueries > 0 },
   ];
 
@@ -21,9 +22,9 @@ export default async function OverviewPage() {
     <div className="space-y-8">
       <PageTitle title={`${greet}, ${admin.name.split(" ")[0]}`} sub="Here's where the call for speakers stands." />
 
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-5">
         {stats.map((s) => (
-          <Link key={s.label} href={s.href} className="group">
+          <Link key={s.label} href={s.href} className="group last:odd:col-span-2 xl:last:odd:col-span-1">
             <Card className={`h-full transition-colors group-hover:border-white/25 ${s.accent ? "border-red/50" : ""}`}>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/60">{s.label}</p>
               <p className={`mt-3 text-4xl font-bold tabular-nums ${s.accent ? "text-red-text" : "text-white"}`}>{s.value}</p>

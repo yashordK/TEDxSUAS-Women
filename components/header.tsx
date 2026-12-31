@@ -51,7 +51,7 @@ export function Header() {
             </span>
           </Link>
 
-          <nav aria-label="Primary" className="hidden items-center gap-9 lg:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-7 whitespace-nowrap xl:flex 2xl:gap-9">
             {nav.map((item) => (
               <Link
                 key={item.href}
@@ -74,7 +74,7 @@ export function Header() {
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
             aria-controls="mobile-menu"
-            className="eyebrow flex items-center gap-3 py-2 text-white lg:hidden"
+            className="eyebrow flex items-center gap-3 py-2 text-white xl:hidden"
           >
             {open ? "Close" : "Menu"}
             <span aria-hidden className="relative block h-3 w-6">
@@ -94,7 +94,7 @@ export function Header() {
             animate={{ clipPath: "inset(0 0 0% 0)" }}
             exit={{ clipPath: "inset(0 0 100% 0)" }}
             transition={{ duration: 0.8, ease: EASE }}
-            className="gutter fixed inset-0 top-20 z-40 flex flex-col bg-black pb-10 pt-10 md:top-24 lg:hidden"
+            className="gutter fixed inset-0 top-20 z-40 flex flex-col bg-black pb-10 pt-10 md:top-24 xl:hidden"
           >
             <nav aria-label="Mobile" className="flex flex-col">
               {[...nav, { label: "Apply to Speak", href: "/speak" }].map((item, i) => (

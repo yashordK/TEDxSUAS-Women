@@ -7,6 +7,7 @@ import {
   changePassword,
   login,
   updateApplication,
+  updateAttendee,
   type FormState,
 } from "@/app/admin/actions";
 import { APPLICATION_STATUSES, STATUS_LABEL, type ApplicationStatus } from "@/lib/admin/status";
@@ -88,8 +89,20 @@ export function ChangePasswordForm({ first }: { first: boolean }) {
 
 /* --------------------------- application review --------------------------- */
 
-export function ReviewForm({ id, status, notes }: { id: string; status: ApplicationStatus; notes: string }) {
-  const [state, action] = useActionState(updateApplication, {});
+export function ReviewForm({
+  id,
+  status,
+  notes,
+  kind = "application",
+  paymentVerified,
+}: {
+  id: string;
+  status: ApplicationStatus;
+  notes: string;
+  kind?: "application" | "attendee";
+  paymentVerified?: boolean;
+}) {
+  const [state, action] = useActionState(kind === "attendee" ? updateAttendee : updateApplication, {});
   // Uncontrolled on purpose: the parent re-keys this form with the saved values
   // after each save, so React's post-action form reset can't show stale data.
   return (
@@ -104,6 +117,15 @@ export function ReviewForm({ id, status, notes }: { id: string; status: Applicat
           ))}
         </select>
       </Field>
+      {kind === "attendee" && (
+        <label className="flex items-center gap-3 text-sm text-white">
+          <input name="paymentVerified" type="checkbox" defaultChecked={paymentVerified} className="size-4 accent-red" />
+          <span>
+            Payment received (checked against our UPI account)
+            <span className="block text-xs text-grey">Ticking this also marks them Confirmed.</span>
+          </span>
+        </label>
+      )}
       <Field label="Internal notes" hint="Only organisers see these.">
         <textarea name="notes" defaultValue={notes} rows={6} className={`${input} resize-y`} data-lenis-prevent />
       </Field>

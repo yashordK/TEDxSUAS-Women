@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { nav, site } from "@/lib/site";
 import { TedxWordmark } from "@/components/brand/tedx-wordmark";
-import { Button } from "@/components/ui/button";
+import { FooterCall } from "@/components/footer-call";
 
 export function Footer() {
   return (
@@ -9,15 +9,9 @@ export function Footer() {
       <div aria-hidden className="pointer-events-none absolute -bottom-1/2 left-1/2 h-full w-[120%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgb(235_0_40/0.22),transparent)]" />
 
       <div className="gutter relative py-24 md:py-32">
-        {/* closing call */}
-        <div className="flex flex-col gap-10 md:flex-row md:items-end md:justify-between">
-          <p className="display max-w-3xl text-[clamp(2.5rem,7vw,6rem)]">
-            It begins <span className="text-gradient">with you.</span>
-          </p>
-          <Button href="/speak">Apply to Speak</Button>
-        </div>
+        <FooterCall />
 
-        <div className="mt-24 grid gap-14 border-t border-line pt-14 md:grid-cols-12">
+        <div className="grid gap-14 md:grid-cols-12">
           <div className="md:col-span-5">
             <Link href="/" aria-label={`${site.name}, home`} className="text-3xl">
               <TedxWordmark />

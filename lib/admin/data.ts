@@ -1,11 +1,12 @@
 import "server-only";
-import { and, count, desc, eq, gte, ilike, or, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gte, ilike, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { APPLICATION_STATUSES, QUERY_STATUSES } from "@/lib/db/schema";
 import { requireAdmin } from "./auth";
 
 const A = schema.speakerApplications;
 const Q = schema.queries;
+const T = schema.attendees;
 
 function dbOrThrow() {
   if (!db) throw new Error("DATABASE_URL is not configured");
@@ -22,7 +23,7 @@ export async function getOverview() {
   const d = dbOrThrow();
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
-  const [byStatus, [{ total }], [{ thisWeek }], bySymbi, byLang, byOcc, perDay, recent, [{ openQueries }], recentQueries] =
+  const [byStatus, [{ total }], [{ thisWeek }], bySymbi, byLang, byOcc, perDay, recent, [{ openQueries }], recentQueries, attendeesBy] =
     await Promise.all([
       d.select({ status: A.status, n: count() }).from(A).groupBy(A.status),
       d.select({ total: count() }).from(A),
@@ -51,6 +52,7 @@ export async function getOverview() {
         .where(eq(Q.status, "open"))
         .orderBy(desc(Q.createdAt))
         .limit(4),
+      d.select({ status: T.status, n: count() }).from(T).groupBy(T.status),
     ]);
 
   const statusCounts = Object.fromEntries(APPLICATION_STATUSES.map((s) => [s, 0])) as Record<ApplicationStatus, number>;
@@ -80,6 +82,10 @@ export async function getOverview() {
     recent,
     openQueries: Number(openQueries),
     recentQueries,
+    attendees: {
+      total: attendeesBy.reduce((sum, r) => sum + Number(r.n), 0),
+      pending: Number(attendeesBy.find((r) => r.status === "new")?.n ?? 0),
+    },
   };
 }
 
@@ -143,6 +149,52 @@ export async function getApplication(id: string) {
   return rows[0] ?? null;
 }
 
+/* ------------------------------ attendees ----------------------------- */
+
+export type AttendeeFilters = { q?: string; status?: string; type?: string; payment?: string };
+
+export async function listAttendees(f: AttendeeFilters) {
+  await requireAdmin();
+  const parts: SQL[] = [];
+  if (f.status && (APPLICATION_STATUSES as readonly string[]).includes(f.status)) {
+    parts.push(eq(T.status, f.status as ApplicationStatus));
+  }
+  if (f.type === "suas") parts.push(eq(T.isSuas, true));
+  if (f.type === "other") parts.push(eq(T.isSuas, false), eq(T.isStudent, true));
+  if (f.type === "professional") parts.push(eq(T.isStudent, false));
+  if (f.payment === "yes") parts.push(eq(T.paymentVerified, true));
+  if (f.payment === "no") parts.push(eq(T.paymentVerified, false), isNotNull(T.paymentRef));
+  if (f.payment === "none") parts.push(eq(T.paymentVerified, false), isNull(T.paymentRef));
+  if (f.q?.trim()) {
+    const like = `%${f.q.trim()}%`;
+    parts.push(
+      or(
+        ilike(T.fullName, like),
+        ilike(T.email, like),
+        ilike(T.refCode, like),
+        ilike(T.college, like),
+        ilike(T.rollNo, like),
+        ilike(T.occupation, like),
+        ilike(T.organisation, like),
+        ilike(T.paymentRef, like),
+        ilike(T.phone, like),
+      )!,
+    );
+  }
+  return dbOrThrow()
+    .select()
+    .from(T)
+    .where(parts.length ? and(...parts) : undefined)
+    .orderBy(desc(T.createdAt));
+}
+
+export async function getAttendee(id: string) {
+  await requireAdmin();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const rows = await dbOrThrow().select().from(T).where(eq(T.id, id)).limit(1);
+  return rows[0] ?? null;
+}
+
 /* ------------------------------- queries ------------------------------ */
 
 export async function listQueries(status?: string) {
@@ -171,11 +223,12 @@ export async function listAdmins() {
 /** Small counts for the sidebar badges. */
 export async function getNavCounts() {
   const d = dbOrThrow();
-  const [[{ pending }], [{ open }]] = await Promise.all([
+  const [[{ pending }], [{ open }], [{ pendingAttendees }]] = await Promise.all([
     d.select({ pending: count() }).from(A).where(eq(A.status, "new")),
     d.select({ open: count() }).from(Q).where(eq(Q.status, "open")),
+    d.select({ pendingAttendees: count() }).from(T).where(eq(T.status, "new")),
   ]);
-  return { pending: Number(pending), openQueries: Number(open) };
+  return { pending: Number(pending), openQueries: Number(open), pendingAttendees: Number(pendingAttendees) };
 }
 
 /* ------------------------------ activity ------------------------------ */
@@ -209,7 +262,7 @@ export async function listActivityActors() {
     .orderBy(sql`max(${L.actorName})`);
 }
 
-export async function activityFor(type: "application" | "query", id: string) {
+export async function activityFor(type: "application" | "attendee" | "query", id: string) {
   await requireAdmin();
   return dbOrThrow()
     .select()

@@ -10,4 +10,8 @@ export const STATUS_LABEL: Record<ApplicationStatus, string> = {
   rejected: "Not selected",
 };
 
+/** SUAS students have no transaction ID: they pay once shortlisted. */
+export const paymentLabel = (a: { paymentVerified: boolean; paymentRef: string | null }) =>
+  a.paymentVerified ? "Received" : a.paymentRef ? "To verify" : "Not paid yet";
+
 export { APPLICATION_STATUSES, QUERY_STATUSES };
