@@ -33,10 +33,10 @@ export const site = {
     website: "https://www.suas.ac.in",
   },
 
-  // Attendee fee in rupees, paid by UPI on registering. Never refunded (organisers' decision).
+  // Attendee fee in rupees. SUAS students pay only once shortlisted; everyone else pays by UPI to register.
   fees: { suas: 1200, other: 1500, professional: 1500 },
-  // The attendee form closes at this many registrations.
-  attendeeLimit: 200,
+  // Registrations close at these numbers: SUAS students (then shortlisted), and everyone else (first come, first served).
+  attendeeLimits: { suas: 200, outside: 50 },
   // Where fees are paid. The attendee form stays closed ("Opening soon") until this is set.
   upiId: process.env.NEXT_PUBLIC_UPI_ID?.trim() ?? "",
 

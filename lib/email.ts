@@ -106,15 +106,20 @@ export async function sendOrganiserNotification(a: SpeakerApplication, refCode: 
 
 export async function sendAttendeeConfirmation(a: AttendeeRegistration, refCode: string) {
   const first = a.fullName.split(" ")[0];
+  const fee = `<strong style="color:#fff">${inr(site.fees[a.attendeeType])}</strong>`;
+  const next =
+    a.attendeeType === "suas"
+      ? `The organising committee shortlists SUAS students. There's nothing to pay now: if you're selected, we'll call you
+      and tell you how to pay the ${fee} fee.`
+      : `Your place is booked. You told us you paid ${fee} by UPI, transaction ID ${esc(a.paymentRef)}. We'll match it to our
+      records and get in touch if anything doesn't add up.`;
   await send(
     a.email,
     `You're registered · ${refCode}`,
     shell(`
       <h1 style="font-family:Georgia,serif;font-size:28px;margin:0 0 16px">Thank you, ${esc(first)}.</h1>
-      <p style="line-height:1.6;color:#cfc4c8">We've received your registration to attend ${esc(site.name)}. The organising
-      committee shortlists attendees, and we'll call you if you're selected.</p>
-      <p style="line-height:1.6;color:#cfc4c8">You told us you paid <strong style="color:#fff">${inr(site.fees[a.attendeeType])}</strong>
-      by UPI, transaction ID ${esc(a.paymentRef)}. We'll match it to our records. The fee is non-refundable.</p>
+      <p style="line-height:1.6;color:#cfc4c8">We've received your registration to attend ${esc(site.name)}.</p>
+      <p style="line-height:1.6;color:#cfc4c8">${next}</p>
       <p style="font-size:22px;letter-spacing:0.2em;font-weight:700;color:#ff4d5e;margin:20px 0">${refCode}</p>
       <p style="line-height:1.6;color:#8a8a8a;font-size:13px">${esc(site.date.display)} · ${esc(site.venue.display)}</p>`),
     site.organisers[0].email,

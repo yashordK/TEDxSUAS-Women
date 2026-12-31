@@ -3,8 +3,9 @@ import { YEARS, aboutSchema, countWords } from "./speaker";
 
 /**
  * Attendee registration. One form for everyone: `attendeeType` decides which
- * extra fields are asked and which fee applies. Details are checked before the
- * payment step, so nobody pays and then finds out they can't register.
+ * extra fields are asked and which fee applies. SUAS students are shortlisted
+ * and pay later; everyone else pays to register. Their details are checked before
+ * the payment step, so nobody pays and then finds out they can't register.
  */
 export const ATTENDEE_TYPES = ["suas", "other", "professional"] as const;
 export type AttendeeType = (typeof ATTENDEE_TYPES)[number];
@@ -26,7 +27,6 @@ const common = {
     .max(3000)
     .refine((s) => countWords(s) >= WHY_WORDS.min, `At least ${WHY_WORDS.min} words please`)
     .refine((s) => countWords(s) <= WHY_WORDS.max, `Keep it under ${WHY_WORDS.max} words`),
-  consentFee: z.literal(true, { message: "Please confirm you understand the fee and shortlisting" }),
   consentContact: z.literal(true, { message: "Please confirm we can contact you" }),
   // Honeypot: checked on the server only (app/attend/actions.ts).
   website: z.string().max(500).optional(),
@@ -80,12 +80,12 @@ export const attendeeDetailsSchema = z.discriminatedUnion(
   { message: "Please choose one" },
 );
 
-const paymentSchema = z.object({
-  paymentRef: z
-    .string()
-    .transform((s) => s.replace(/\s/g, ""))
-    .pipe(z.string().regex(/^\d{12}$/, "Enter the 12-digit UTR / UPI reference number")),
-});
+const paymentSchema = z
+  .object({ attendeeType: z.string(), paymentRef: z.string().max(100).transform((s) => s.replace(/\s/g, "")) })
+  .superRefine((v, ctx) => {
+    if (v.attendeeType !== "suas" && !/^\d{12}$/.test(v.paymentRef))
+      ctx.addIssue({ code: "custom", path: ["paymentRef"], message: "Enter the 12-digit UTR / UPI reference number" });
+  });
 
 export const attendeeSchema = attendeeDetailsSchema.and(paymentSchema);
 export type AttendeeRegistration = z.infer<typeof attendeeSchema>;

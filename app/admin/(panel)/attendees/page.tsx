@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/auth";
 import { listAttendees, STATUS_LABEL } from "@/lib/admin/data";
-import { APPLICATION_STATUSES } from "@/lib/admin/status";
+import { APPLICATION_STATUSES, paymentLabel } from "@/lib/admin/status";
+import { placesTaken } from "@/lib/attendees";
 import { inr, site } from "@/lib/site";
 import { PageTitle, StatusBadge, btnGhost, btnPrimary, fmtDate, input } from "@/components/admin/ui";
 
@@ -10,13 +11,13 @@ type SP = Promise<{ q?: string; status?: string; type?: string; payment?: string
 export default async function AttendeesPage({ searchParams }: { searchParams: SP }) {
   await requireAdmin();
   const sp = await searchParams;
-  const rows = await listAttendees(sp);
+  const [rows, taken] = await Promise.all([listAttendees(sp), placesTaken()]);
   const qs = new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]).toString();
   const filtered = Boolean(sp.q || sp.status || sp.type || sp.payment);
 
   return (
     <div className="space-y-6">
-      <PageTitle title="Attendees" sub={filtered ? `${rows.length} matching` : `${rows.length} of ${site.attendeeLimit} places`}>
+      <PageTitle title="Attendees" sub={filtered ? `${rows.length} matching` : `SUAS: ${taken.suas} of ${site.attendeeLimits.suas} registrations · Outside: ${taken.outside} of ${site.attendeeLimits.outside} places`}>
         <a href={`/admin/attendees/export${qs ? `?${qs}` : ""}`} className={btnGhost}>
           Export CSV
         </a>
@@ -48,6 +49,7 @@ export default async function AttendeesPage({ searchParams }: { searchParams: SP
           <option value="">Any payment</option>
           <option value="no">To verify</option>
           <option value="yes">Received</option>
+          <option value="none">Not paid yet</option>
         </select>
         <button type="submit" className={btnPrimary}>
           Filter
@@ -91,8 +93,8 @@ export default async function AttendeesPage({ searchParams }: { searchParams: SP
                   </td>
                   <td className="px-4 py-3 tabular-nums text-white/85">{r.cgpa ?? "-"}</td>
                   <td className="px-4 py-3">
-                    <span className={r.paymentVerified ? "text-emerald-200" : "text-amber-200"}>
-                      {inr(r.feeInr)} · {r.paymentVerified ? "Received" : "To verify"}
+                    <span className={r.paymentVerified ? "text-emerald-200" : r.paymentRef ? "text-amber-200" : "text-grey"}>
+                      {inr(r.feeInr)} · {paymentLabel(r)}
                     </span>
                     <span className="block font-mono text-[10px] text-grey">{r.paymentRef}</span>
                   </td>

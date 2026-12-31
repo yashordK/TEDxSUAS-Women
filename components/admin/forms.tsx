@@ -120,7 +120,10 @@ export function ReviewForm({
       {kind === "attendee" && (
         <label className="flex items-center gap-3 text-sm text-white">
           <input name="paymentVerified" type="checkbox" defaultChecked={paymentVerified} className="size-4 accent-red" />
-          Payment received (checked against our UPI account)
+          <span>
+            Payment received (checked against our UPI account)
+            <span className="block text-xs text-grey">Ticking this also marks them Confirmed.</span>
+          </span>
         </label>
       )}
       <Field label="Internal notes" hint="Only organisers see these.">

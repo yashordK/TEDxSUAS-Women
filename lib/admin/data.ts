@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, desc, eq, gte, ilike, or, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gte, ilike, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { APPLICATION_STATUSES, QUERY_STATUSES } from "@/lib/db/schema";
 import { requireAdmin } from "./auth";
@@ -162,7 +162,9 @@ export async function listAttendees(f: AttendeeFilters) {
   if (f.type === "suas") parts.push(eq(T.isSuas, true));
   if (f.type === "other") parts.push(eq(T.isSuas, false), eq(T.isStudent, true));
   if (f.type === "professional") parts.push(eq(T.isStudent, false));
-  if (f.payment === "yes" || f.payment === "no") parts.push(eq(T.paymentVerified, f.payment === "yes"));
+  if (f.payment === "yes") parts.push(eq(T.paymentVerified, true));
+  if (f.payment === "no") parts.push(eq(T.paymentVerified, false), isNotNull(T.paymentRef));
+  if (f.payment === "none") parts.push(eq(T.paymentVerified, false), isNull(T.paymentRef));
   if (f.q?.trim()) {
     const like = `%${f.q.trim()}%`;
     parts.push(

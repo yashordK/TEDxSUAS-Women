@@ -5,6 +5,7 @@ import { activityFor, getAttendee } from "@/lib/admin/data";
 import { ActivityList } from "@/components/admin/activity-list";
 import { ReviewForm } from "@/components/admin/forms";
 import { Card, StatusBadge, btnGhost, fmtDate } from "@/components/admin/ui";
+import { paymentLabel } from "@/lib/admin/status";
 import { inr } from "@/lib/site";
 
 export default async function AttendeeDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -47,8 +48,8 @@ export default async function AttendeeDetail({ params }: { params: Promise<{ id:
         ] as [string, string][])
       : []),
     ["TEDx before?", a.tedxExperience],
-    ["Fee", `${inr(a.feeInr)} (${a.paymentVerified ? "received" : "not verified yet"})`],
-    ["UPI transaction ID", <span key="u" className="font-mono">{a.paymentRef}</span>],
+    ["Fee", `${inr(a.feeInr)} (${paymentLabel(a).toLowerCase()})`],
+    ...(a.paymentRef ? ([["UPI transaction ID", <span key="u" className="font-mono">{a.paymentRef}</span>]] as [string, React.ReactNode][]) : []),
   ];
 
   return (

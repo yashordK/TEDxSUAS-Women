@@ -26,7 +26,7 @@ const FAQS = [
   },
   {
     q: "How do I attend?",
-    a: "Register through the attendee form (Attend, in the menu). It's open to students and professionals. There's a non-refundable fee, paid by UPI as you register. The organising committee shortlists attendees and calls those selected.",
+    a: "Register through the attendee form (Attend, in the menu). It's open to students and professionals. SUAS students are shortlisted by the organising committee and pay only if they're selected. For everyone else, places are limited and first come, first served: you pay by UPI as you register, and you're in.",
   },
   {
     q: "Who do I contact with questions?",

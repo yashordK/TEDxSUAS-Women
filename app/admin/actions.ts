@@ -124,7 +124,8 @@ async function saveReview(type: "application" | "attendee", form: FormData): Pro
     notes: String(form.get("notes") ?? ""),
   });
   if (!parsed.success) return { error: "Couldn't save: invalid status or notes." };
-  const { id, status, notes } = parsed.data;
+  const { id, notes } = parsed.data;
+  let { status } = parsed.data;
   const A = type === "attendee" ? schema.attendees : schema.speakerApplications;
 
   const [before] = await d()
@@ -146,6 +147,8 @@ async function saveReview(type: "application" | "attendee", form: FormData): Pro
       .where(and(eq(T.id, id), ne(T.paymentVerified, paid)))
       .returning({ id: T.id });
     if (changed.length) {
+      // Paid means they have a place, unless the organiser picked another status in the same save.
+      if (paid && status === before.status && (status === "new" || status === "shortlisted")) status = "confirmed";
       await logActivity(me, "payment_checked", `marked payment from ${who} as ${paid ? "received" : "not verified"}`, target);
     }
   }

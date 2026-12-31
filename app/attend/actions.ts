@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import type { z } from "zod";
 import { attendeeDetailsSchema, attendeeSchema } from "@/lib/schemas/attendee";
-import { emailRegistered, registrationState, saveAttendee } from "@/lib/attendees";
+import { emailRegistered, isFull, saveAttendee } from "@/lib/attendees";
 import { sendAttendeeConfirmation } from "@/lib/email";
 import { rateLimit } from "@/lib/rate-limit";
 import type { SubmitResult } from "@/app/speak/actions";
@@ -33,14 +33,14 @@ async function tooMany(action: string): Promise<Failure | null> {
     : { ok: false, error: `Too many attempts from this network. Please try again in ${limit.retryInMin} minutes.` };
 }
 
-/** Runs before the payment step: nobody should pay for a registration we can't take. */
+/** Runs before the payment step (not for SUAS students, who pay later): nobody should pay for a registration we can't take. */
 export async function checkAttendeeDetails(input: unknown): Promise<{ ok: true; refCode?: undefined } | Failure> {
   const parsed = attendeeDetailsSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const blocked = await tooMany("attend-check");
   if (blocked) return blocked;
   try {
-    if ((await registrationState()) !== "open") return { ok: false, error: "Registrations have just closed. Please don't pay." };
+    if (await isFull(parsed.data.attendeeType)) return { ok: false, error: "The last place has just gone. Please don't pay." };
     if (await emailRegistered(parsed.data.email)) return EMAIL_TAKEN;
   } catch (err) {
     console.error("[attend] check failed", err);
@@ -61,12 +61,14 @@ export async function submitAttendee(input: unknown): Promise<SubmitResult> {
   const blocked = await tooMany("attend");
   if (blocked) return blocked;
 
+  const suas = parsed.data.attendeeType === "suas";
   let result: Awaited<ReturnType<typeof saveAttendee>>;
   try {
     result = await saveAttendee(parsed.data);
   } catch (err) {
     console.error("[attend] save failed", err);
-    return { ok: false, error: `${TRY_AGAIN} Your answers are kept on this device, so you don't need to pay again.` };
+    const paid = suas ? "" : ", so you don't need to pay again";
+    return { ok: false, error: `${TRY_AGAIN} Your answers are kept on this device${paid}.` };
   }
   if ("problem" in result) {
     if (result.problem === "email") return EMAIL_TAKEN;
@@ -78,7 +80,9 @@ export async function submitAttendee(input: unknown): Promise<SubmitResult> {
       };
     return {
       ok: false,
-      error: "Registrations closed before this reached us. If you've already paid, write to the organisers with your transaction ID.",
+      error: suas
+        ? "Registrations for SUAS students have just closed."
+        : "Registrations closed before this reached us. If you've already paid, write to the organisers with your transaction ID.",
     };
   }
 

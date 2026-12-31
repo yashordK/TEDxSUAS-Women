@@ -1,10 +1,10 @@
 import "server-only";
-import { count, eq, or } from "drizzle-orm";
+import { count, eq, ne, or } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { logActivity } from "@/lib/admin/activity";
 import { makeRefCode } from "@/lib/applications";
 import { site } from "@/lib/site";
-import type { AttendeeRegistration } from "@/lib/schemas/attendee";
+import type { AttendeeRegistration, AttendeeType } from "@/lib/schemas/attendee";
 import type { NewAttendeeRow } from "@/lib/db/schema";
 
 const T = schema.attendees;
@@ -14,15 +14,27 @@ function dbOrThrow() {
   return db;
 }
 
-async function registered() {
-  const [{ n }] = await dbOrThrow().select({ n: count() }).from(T);
-  return Number(n);
+type Group = "suas" | "outside";
+const groupOf = (type: AttendeeType): Group => (type === "suas" ? "suas" : "outside");
+
+/** Registrations per group. An outside place frees up if organisers mark it "Not selected" (e.g. never paid). */
+export async function placesTaken(): Promise<Record<Group, number>> {
+  const rows = await dbOrThrow()
+    .select({ isSuas: T.isSuas, n: count() })
+    .from(T)
+    .where(or(eq(T.isSuas, true), ne(T.status, "rejected")))
+    .groupBy(T.isSuas);
+  const n = (suas: boolean) => Number(rows.find((r) => r.isSuas === suas)?.n ?? 0);
+  return { suas: n(true), outside: n(false) };
 }
 
-/** "soon" until the organisers' UPI ID is set; "full" once the limit is reached. */
-export async function registrationState(): Promise<"open" | "full" | "soon"> {
-  if (!site.upiId) return "soon";
-  return (await registered()) >= site.attendeeLimit ? "full" : "open";
+export async function groupsFull(): Promise<Record<Group, boolean>> {
+  const taken = await placesTaken();
+  return { suas: taken.suas >= site.attendeeLimits.suas, outside: taken.outside >= site.attendeeLimits.outside };
+}
+
+export async function isFull(type: AttendeeType) {
+  return (await groupsFull())[groupOf(type)];
 }
 
 export async function emailRegistered(email: string) {
@@ -51,27 +63,28 @@ function toRow(a: AttendeeRegistration, refCode: string): NewAttendeeRow {
     whyAttend: a.whyAttend,
     // Stored per person, so a later price change doesn't rewrite what they paid.
     feeInr: site.fees[a.attendeeType],
-    paymentRef: a.paymentRef,
-    consentFee: a.consentFee,
+    paymentRef: a.attendeeType === "suas" ? null : a.paymentRef,
     consentContact: a.consentContact,
   };
 }
 
 const TYPE_LABEL = { suas: "a SUAS student", other: "an outside student", professional: "a professional" };
 
-// People already on the payment step when the last place goes have paid, so a
-// few over the limit are still recorded. The page itself closes at the limit.
-const GRACE = 15;
+// Outsiders already on the payment step when the last place goes may have paid,
+// so a few over the limit are still recorded. The page itself closes at the limit.
+const GRACE = { suas: 0, outside: 10 };
 
 export type SaveResult = { refCode: string } | { problem: "email" | "payment" | "full" };
 
 export async function saveAttendee(a: AttendeeRegistration): Promise<SaveResult> {
   const d = dbOrThrow();
-  if ((await registered()) >= site.attendeeLimit + GRACE) return { problem: "full" };
+  const group = groupOf(a.attendeeType);
+  if ((await placesTaken())[group] >= site.attendeeLimits[group] + GRACE[group]) return { problem: "full" };
 
   for (let attempt = 0; attempt < 3; attempt++) {
     const refCode = makeRefCode("TXSA");
-    const [row] = await d.insert(T).values(toRow(a, refCode)).onConflictDoNothing().returning({ id: T.id });
+    const values = toRow(a, refCode);
+    const [row] = await d.insert(T).values(values).onConflictDoNothing().returning({ id: T.id });
     if (row) {
       await logActivity(
         { visitor: a.fullName },
@@ -85,7 +98,7 @@ export async function saveAttendee(a: AttendeeRegistration): Promise<SaveResult>
     const [clash] = await d
       .select({ email: T.email })
       .from(T)
-      .where(or(eq(T.email, a.email), eq(T.paymentRef, a.paymentRef)))
+      .where(or(eq(T.email, a.email), values.paymentRef ? eq(T.paymentRef, values.paymentRef) : undefined))
       .limit(1);
     if (clash) return { problem: clash.email === a.email ? "email" : "payment" };
   }

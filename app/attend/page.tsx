@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import QRCode from "qrcode";
 import { site } from "@/lib/site";
-import { registrationState } from "@/lib/attendees";
+import { groupsFull } from "@/lib/attendees";
 import { ATTENDEE_TYPES } from "@/lib/schemas/attendee";
 import { AttendeeForm, ClosedNotice } from "@/components/attend/attendee-form";
 import { Hairline } from "@/components/ui/reveal";
@@ -25,9 +25,11 @@ const qr = (amount: number) =>
 export default async function AttendPage({ searchParams }: { searchParams: Promise<{ for?: string }> }) {
   const { for: type } = await searchParams;
   const preset = ATTENDEE_TYPES.find((t) => t === type);
-  const state = await registrationState();
-  const amounts = [...new Set<number>(Object.values(site.fees))];
-  const qrCodes = state !== "soon" ? Object.fromEntries(await Promise.all(amounts.map(async (a) => [a, await qr(a)]))) : {};
+  const open = Boolean(site.upiId);
+  const full = open ? await groupsFull() : { suas: false, outside: false };
+  // SUAS students pay later, so only the outside fees need a code here.
+  const amounts = [...new Set<number>([site.fees.other, site.fees.professional])];
+  const qrCodes = open ? Object.fromEntries(await Promise.all(amounts.map(async (a) => [a, await qr(a)]))) : {};
 
   return (
     <main id="main" className="relative isolate overflow-hidden pb-28 pt-32 md:pt-44">
@@ -48,10 +50,10 @@ export default async function AttendPage({ searchParams }: { searchParams: Promi
         </header>
 
         <div className="mt-16 md:mt-20">
-          {state === "soon" ? (
+          {!open ? (
             <ClosedNotice title="Opening soon." body="Attendee registrations aren't open yet. Please check back shortly." />
           ) : (
-            <AttendeeForm preset={preset} qrCodes={qrCodes} full={state === "full"} />
+            <AttendeeForm preset={preset} qrCodes={qrCodes} full={full} />
           )}
         </div>
       </div>

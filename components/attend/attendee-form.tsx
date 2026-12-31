@@ -26,7 +26,6 @@ const DEFAULTS = {
   organisation: "",
   tedxExperience: "",
   whyAttend: "",
-  consentFee: false,
   consentContact: false,
   paymentRef: "",
   website: "",
@@ -49,9 +48,9 @@ const primary =
 const ghost =
   "inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/30 px-7 text-sm font-semibold text-white transition hover:border-white hover:bg-white/5";
 
-type Props = { preset?: AttendeeType; qrCodes: Record<number, string>; full: boolean };
+type Props = { preset?: AttendeeType; qrCodes: Record<number, string>; full: { suas: boolean; outside: boolean } };
 
-export function AttendeeForm({ preset, qrCodes, full }: Props) {
+export function AttendeeForm({ preset, qrCodes, full: fullGroups }: Props) {
   const [paying, setPaying] = useState(false);
   const { register, control, watch, reset, setError, handleSubmit, formState } = useForm<FormValues>({
     defaultValues: { ...DEFAULTS, attendeeType: preset ?? "" },
@@ -70,7 +69,7 @@ export function AttendeeForm({ preset, qrCodes, full }: Props) {
       if (saved?.values) {
         const type = saved.paying ? saved.values.attendeeType : (preset ?? saved.values.attendeeType);
         reset({ ...DEFAULTS, ...saved.values, attendeeType: type, website: "" });
-        setPaying(Boolean(saved.paying));
+        setPaying(Boolean(saved.paying) && type !== "suas");
       }
     } catch {
       /* storage blocked or corrupt: start fresh */
@@ -90,6 +89,11 @@ export function AttendeeForm({ preset, qrCodes, full }: Props) {
     return () => window.clearTimeout(t);
   }, [serialized, refCode]);
 
+  const type = values.attendeeType as AttendeeType | "";
+  const suas = type === "suas";
+  const fee = type ? site.fees[type] : 0;
+  const full = type !== "" && fullGroups[suas ? "suas" : "outside"];
+
   if (refCode)
     return (
       <SubmittedScreen
@@ -97,21 +101,23 @@ export function AttendeeForm({ preset, qrCodes, full }: Props) {
         name={values.fullName}
         heading={
           <>
-            You&apos;re <span className="text-gradient">registered.</span>
+            You&apos;re <span className="text-gradient">{suas ? "registered." : "in."}</span>
           </>
         }
-        body="We'll match your payment, and the organising committee will go through every registration. If you're shortlisted, we'll call you."
+        body={
+          suas
+            ? "The organising committee will go through every registration. If you're shortlisted, we'll call you and tell you how to pay."
+            : "Your place is booked. We'll match your payment to the transaction ID you gave us, and get in touch if anything doesn't add up."
+        }
         secondary={{ href: "/#speakers", label: "See the speakers" }}
       />
     );
 
   // Someone already on the payment step may have paid: still let them finish.
-  if (full && !paying)
+  if (fullGroups.suas && fullGroups.outside && !paying)
     return <ClosedNotice title="Registrations are full." body="Every place has been taken. Thank you for wanting to be there." />;
 
   const err = (k: keyof FormValues) => formState.errors[k]?.message;
-  const type = values.attendeeType as AttendeeType | "";
-  const fee = type ? site.fees[type] : 0;
 
   const goTo = (payment: boolean) => {
     setPaying(payment);
@@ -121,7 +127,7 @@ export function AttendeeForm({ preset, qrCodes, full }: Props) {
   const submit = () => {
     setServerError(null);
     startTransition(async () => {
-      const res = paying ? await submitAttendee(values) : await checkAttendeeDetails(values);
+      const res = paying || suas ? await submitAttendee(values) : await checkAttendeeDetails(values);
       if (!res.ok) {
         setServerError(res.error);
         const fields = Object.entries(res.fieldErrors ?? {});
@@ -170,7 +176,13 @@ export function AttendeeForm({ preset, qrCodes, full }: Props) {
             )}
           />
 
-          {type && (
+          {type && full && (
+            <ClosedNotice
+              title={suas ? "SUAS registrations are closed." : "All places are taken."}
+              body={suas ? "We've received all the registrations we can take from SUAS students." : "Places for guests from outside SUAS were first come, first served, and they've all gone."}
+            />
+          )}
+          {type && !full && (
             <>
               <TextField label="Full name" required autoComplete="name" error={err("fullName")} {...register("fullName")} />
               <TextField label="Email" type="email" required autoComplete="email" inputMode="email" error={err("email")} {...register("email")} />
@@ -182,7 +194,7 @@ export function AttendeeForm({ preset, qrCodes, full }: Props) {
                   autoComplete="tel"
                   inputMode="tel"
                   placeholder="+91 98765 43210"
-                  hint="We'll call this number if you're shortlisted."
+                  hint={suas ? "We'll call this number if you're shortlisted." : "We'll use this number if we need to reach you about the event."}
                   error={err("phone")}
                   {...register("phone")}
                 />
@@ -239,20 +251,16 @@ export function AttendeeForm({ preset, qrCodes, full }: Props) {
               />
 
               <div aria-live="polite" className="border border-white/15 px-5 py-5 sm:px-6">
-                <p className="eyebrow text-red-text">Your fee</p>
+                <p className="eyebrow text-red-text">{suas ? "Fee, only if you're shortlisted" : "Your fee"}</p>
                 <p className="display mt-3 text-4xl">{inr(fee)}</p>
                 <p className="mt-3 text-sm text-white/90">
-                  Paid by UPI in the next step. Attendees are shortlisted by the organising committee, and the fee is
-                  non-refundable.
+                  {suas
+                    ? "Nothing to pay now. SUAS students are shortlisted by the organising committee, and you pay only if you're selected."
+                    : "Paid by UPI in the next step. Places are first come, first served: once you've paid, you're in."}
                 </p>
               </div>
 
               <div className="space-y-4">
-                <CheckField
-                  label={`I understand that paying ${inr(fee)} doesn't guarantee a place, and that it won't be refunded even if I'm not shortlisted.`}
-                  error={err("consentFee")}
-                  {...register("consentFee")}
-                />
                 <CheckField
                   label="I agree to be contacted by the TEDxSUAS Women team by email, phone or WhatsApp about my registration."
                   error={err("consentContact")}
@@ -266,7 +274,7 @@ export function AttendeeForm({ preset, qrCodes, full }: Props) {
 
       {paying && full && (
         <p role="alert" className="border border-red/60 bg-red/10 px-5 py-4 text-white">
-          Registrations have just closed. If you&apos;ve already paid, enter your transaction ID below. If you
+          The last place has just gone. If you&apos;ve already paid, enter your transaction ID below. If you
           haven&apos;t, please don&apos;t pay.
         </p>
       )}
@@ -290,7 +298,7 @@ export function AttendeeForm({ preset, qrCodes, full }: Props) {
         </p>
       )}
 
-      {type && (
+      {type && (paying || !full) && (
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
           {paying && !full && (
             <button type="button" onClick={() => goTo(false)} className={ghost}>
@@ -298,7 +306,7 @@ export function AttendeeForm({ preset, qrCodes, full }: Props) {
             </button>
           )}
           <button type="submit" disabled={pending} className={primary}>
-            {pending ? "One moment…" : paying ? "I've paid, register me" : "Continue to payment"}
+            {pending ? "One moment…" : paying ? "I've paid, register me" : suas ? "Submit registration" : "Continue to payment"}
           </button>
         </div>
       )}
@@ -334,8 +342,7 @@ function Payment({ fee, qr }: { fee: number; qr: string }) {
           <span aria-live="polite">{copied ? "Copied" : "Copy UPI ID"}</span>
         </button>
         <p className="mt-4 text-sm text-white/90">
-          Then enter the transaction ID below. You&apos;re not registered until you do. Not refundable, even if you
-          aren&apos;t shortlisted.
+          Then enter the transaction ID below. Your place isn&apos;t booked until you do.
         </p>
       </div>
     </section>

@@ -86,9 +86,8 @@ export const attendees = pgTable(
     whyAttend: text("why_attend").notNull(),
 
     feeInr: integer("fee_inr").notNull(),
-    paymentRef: text("payment_ref").notNull().unique(), // UPI UTR, typed in by the attendee
+    paymentRef: text("payment_ref").unique(), // UPI UTR, typed in by the attendee; null for SUAS students, who pay later
     paymentVerified: boolean("payment_verified").notNull().default(false), // ticked by an organiser
-    consentFee: boolean("consent_fee").notNull(),
     consentContact: boolean("consent_contact").notNull(),
     status: text("status", { enum: APPLICATION_STATUSES }).notNull().default("new"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
