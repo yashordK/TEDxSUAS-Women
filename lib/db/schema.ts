@@ -1,4 +1,4 @@
-import { boolean, date, index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const APPLICATION_STATUSES = ["new", "shortlisted", "rejected", "confirmed"] as const;
 
@@ -54,6 +54,49 @@ export const speakerApplications = pgTable(
 
 export type SpeakerApplicationRow = typeof speakerApplications.$inferSelect;
 export type NewSpeakerApplicationRow = typeof speakerApplications.$inferInsert;
+
+/* ---------------------------- Attendees ---------------------------- */
+
+// Reviewed with the same statuses as speaker applications.
+export const attendees = pgTable(
+  "attendees",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    refCode: text("ref_code").notNull().unique(), // e.g. TXSA-27-A4F9
+    isSuas: boolean("is_suas").notNull(),
+
+    fullName: text("full_name").notNull(),
+    email: text("email").notNull().unique(), // stored lowercase; one registration each
+    phone: text("phone").notNull(),
+    phoneIsWhatsapp: boolean("phone_is_whatsapp").notNull().default(true),
+    college: text("college").notNull(),
+    programme: text("programme").notNull(),
+    yearOfStudy: text("year_of_study").notNull(),
+
+    // SUAS students only
+    rollNo: text("roll_no"),
+    cgpa: numeric("cgpa", { precision: 4, scale: 2 }), // null for first years without a result
+
+    attendedBefore: boolean("attended_before").notNull(),
+    previousEvent: text("previous_event"),
+    whyAttend: text("why_attend").notNull(),
+
+    feeInr: integer("fee_inr").notNull(),
+    consentFee: boolean("consent_fee").notNull(),
+    consentContact: boolean("consent_contact").notNull(),
+    status: text("status", { enum: APPLICATION_STATUSES }).notNull().default("new"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+
+    // Organiser review
+    notes: text("notes"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }),
+    updatedBy: text("updated_by"), // admin email
+  },
+  (t) => [index("attendees_created_idx").on(t.createdAt), index("attendees_status_idx").on(t.status)],
+);
+
+export type AttendeeRow = typeof attendees.$inferSelect;
+export type NewAttendeeRow = typeof attendees.$inferInsert;
 
 /* ------------------------------ Admin ------------------------------ */
 
@@ -114,7 +157,7 @@ export const activityLog = pgTable(
     actor: text("actor").notNull(),
     actorName: text("actor_name").notNull(),
     action: text("action").notNull(),
-    targetType: text("target_type"), // application | query | admin
+    targetType: text("target_type"), // application | attendee | query | admin
     targetId: text("target_id"),
     summary: text("summary").notNull(),
   },

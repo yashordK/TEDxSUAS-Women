@@ -90,6 +90,13 @@ export function HeroCopy({ visible, reducedMotion }: HeroCopyProps) {
           Explore the theme
         </a>
       </motion.div>
+
+      <motion.p variants={item} className="mt-4 text-sm text-[#bfb3b6]">
+        Want to be in the audience?{" "}
+        <a href="/attend" className={`inline-block rounded-sm py-1 font-semibold text-white underline decoration-ted underline-offset-4 ${focus}`}>
+          Apply to attend
+        </a>
+      </motion.p>
     </motion.div>
   );
 }

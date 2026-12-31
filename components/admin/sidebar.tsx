@@ -8,12 +8,13 @@ import { logout } from "@/app/admin/actions";
 
 type Props = {
   admin: { name: string; email: string };
-  counts: { pending: number; openQueries: number };
+  counts: { pending: number; pendingAttendees: number; openQueries: number };
 };
 
 const NAV = [
   { href: "/admin", label: "Overview", exact: true },
   { href: "/admin/applications", label: "Applications", badge: "pending" as const },
+  { href: "/admin/attendees", label: "Attendees", badge: "pendingAttendees" as const },
   { href: "/admin/queries", label: "Queries", badge: "openQueries" as const },
   { href: "/admin/activity", label: "Activity log" },
   { href: "/admin/team", label: "Team access" },

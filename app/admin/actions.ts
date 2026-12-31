@@ -108,6 +108,15 @@ const updateSchema = z.object({
 });
 
 export async function updateApplication(_: FormState, form: FormData): Promise<FormState> {
+  return saveReview("application", form);
+}
+
+export async function updateAttendee(_: FormState, form: FormData): Promise<FormState> {
+  return saveReview("attendee", form);
+}
+
+/** Status + notes for a speaker application or an attendee, with activity log entries. */
+async function saveReview(type: "application" | "attendee", form: FormData): Promise<FormState> {
   const me = await requireAdmin();
   const parsed = updateSchema.safeParse({
     id: form.get("id"),
@@ -116,14 +125,14 @@ export async function updateApplication(_: FormState, form: FormData): Promise<F
   });
   if (!parsed.success) return { error: "Couldn't save: invalid status or notes." };
   const { id, status, notes } = parsed.data;
-  const A = schema.speakerApplications;
+  const A = type === "attendee" ? schema.attendees : schema.speakerApplications;
 
   const [before] = await d()
     .select({ status: A.status, notes: A.notes, refCode: A.refCode, fullName: A.fullName })
     .from(A)
     .where(eq(A.id, id))
     .limit(1);
-  if (!before) return { error: "That application no longer exists." };
+  if (!before) return { error: "That entry no longer exists." };
   const newNotes = notes?.trim() || null;
 
   await d()
@@ -132,7 +141,7 @@ export async function updateApplication(_: FormState, form: FormData): Promise<F
     .where(eq(A.id, id));
 
   const who = `${before.fullName} (${before.refCode})`;
-  const target = { type: "application" as const, id };
+  const target = { type, id };
   if (before.status !== status) {
     await logActivity(
       me,

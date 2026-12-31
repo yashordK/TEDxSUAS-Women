@@ -9,7 +9,7 @@ export async function logActivity(
   actor: Actor,
   action: string,
   summary: string,
-  target?: { type: "application" | "query" | "admin"; id: string },
+  target?: { type: "application" | "attendee" | "query" | "admin"; id: string },
 ) {
   if (!db) return;
   try {

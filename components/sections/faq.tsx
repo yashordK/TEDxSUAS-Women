@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useId, useState } from "react";
-import { site } from "@/lib/site";
+import { inr, site } from "@/lib/site";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { AskForm } from "./ask-form";
 
@@ -26,7 +26,7 @@ const FAQS = [
   },
   {
     q: "How do I attend?",
-    a: "Attendance details will be announced on our channels. Follow along so you don't miss it.",
+    a: `Students can apply through the attendee form (Attend, in the menu). The organising committee shortlists attendees. If you're selected, the fee is ${inr(site.fees.suas)} for SUAS students and ${inr(site.fees.other)} for students from other colleges, and it's non-refundable.`,
   },
   {
     q: "Who do I contact with questions?",

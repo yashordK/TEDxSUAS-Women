@@ -9,6 +9,7 @@ const LINKS = [
   { label: "Speakers", href: "#speakers" },
   { label: "Team", href: "#team" },
   { label: "Venue", href: "#venue" },
+  { label: "Attend", href: "/attend" },
 ];
 
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hot";

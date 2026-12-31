@@ -4,6 +4,7 @@ import { fmtDate } from "./ui";
 
 const TONE: Record<string, string> = {
   application_submitted: "bg-sky-400",
+  attendee_registered: "bg-sky-400",
   query_raised: "bg-sky-400",
   status_changed: "bg-red",
   query_resolved: "bg-emerald-400",
@@ -14,6 +15,7 @@ const TONE: Record<string, string> = {
 
 function href(r: ActivityRow) {
   if (r.targetType === "application" && r.targetId) return `/admin/applications/${r.targetId}`;
+  if (r.targetType === "attendee" && r.targetId) return `/admin/attendees/${r.targetId}`;
   if (r.targetType === "query") return "/admin/queries?status=all";
   return null;
 }

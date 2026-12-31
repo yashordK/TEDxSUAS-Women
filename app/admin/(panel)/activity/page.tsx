@@ -8,7 +8,8 @@ type SP = Promise<{ actor?: string; type?: string; page?: string }>;
 
 const TYPES = [
   { key: "", label: "Everything" },
-  { key: "application", label: "Applications" },
+  { key: "application", label: "Speaker applications" },
+  { key: "attendee", label: "Attendees" },
   { key: "query", label: "Queries" },
   { key: "admin", label: "Team access" },
 ];

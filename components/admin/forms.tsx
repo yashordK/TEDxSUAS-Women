@@ -7,6 +7,7 @@ import {
   changePassword,
   login,
   updateApplication,
+  updateAttendee,
   type FormState,
 } from "@/app/admin/actions";
 import { APPLICATION_STATUSES, STATUS_LABEL, type ApplicationStatus } from "@/lib/admin/status";
@@ -88,8 +89,18 @@ export function ChangePasswordForm({ first }: { first: boolean }) {
 
 /* --------------------------- application review --------------------------- */
 
-export function ReviewForm({ id, status, notes }: { id: string; status: ApplicationStatus; notes: string }) {
-  const [state, action] = useActionState(updateApplication, {});
+export function ReviewForm({
+  id,
+  status,
+  notes,
+  kind = "application",
+}: {
+  id: string;
+  status: ApplicationStatus;
+  notes: string;
+  kind?: "application" | "attendee";
+}) {
+  const [state, action] = useActionState(kind === "attendee" ? updateAttendee : updateApplication, {});
   // Uncontrolled on purpose: the parent re-keys this form with the saved values
   // after each save, so React's post-action form reset can't show stale data.
   return (

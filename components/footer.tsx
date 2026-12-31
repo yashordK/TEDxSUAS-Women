@@ -14,7 +14,10 @@ export function Footer() {
           <p className="display max-w-3xl text-[clamp(2.5rem,7vw,6rem)]">
             It begins <span className="text-gradient">with you.</span>
           </p>
-          <Button href="/speak">Apply to Speak</Button>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button href="/speak">Apply to Speak</Button>
+            <Button href="/attend" variant="ghost">Apply to Attend</Button>
+          </div>
         </div>
 
         <div className="mt-24 grid gap-14 border-t border-line pt-14 md:grid-cols-12">

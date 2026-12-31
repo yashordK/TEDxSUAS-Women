@@ -33,6 +33,9 @@ export const site = {
     website: "https://www.suas.ac.in",
   },
 
+  // Attendee fee in rupees, non-refundable. Paid only after shortlisting.
+  fees: { suas: 1200, other: 1500 },
+
   // TEDxSUAS reel shown in the About section until we have our own film.
   featuredReel: "https://www.instagram.com/reel/Dedt41Fonyq/",
 
@@ -65,4 +68,8 @@ export const nav = [
   { label: "Speakers", href: "/#speakers" },
   { label: "Team", href: "/#team" },
   { label: "Venue", href: "/#venue" },
+  { label: "Attend", href: "/attend" },
 ] as const;
+
+/** 1200 → ₹1,200 */
+export const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
