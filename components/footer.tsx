@@ -16,7 +16,7 @@ export function Footer() {
           </p>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button href="/speak">Apply to Speak</Button>
-            <Button href="/attend" variant="ghost">Apply to Attend</Button>
+            <Button href="/attend" variant="ghost">Register to Attend</Button>
           </div>
         </div>
 

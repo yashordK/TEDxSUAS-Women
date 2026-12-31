@@ -64,14 +64,19 @@ export const attendees = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     refCode: text("ref_code").notNull().unique(), // e.g. TXSA-27-A4F9
     isSuas: boolean("is_suas").notNull(),
+    isStudent: boolean("is_student").notNull().default(true),
 
     fullName: text("full_name").notNull(),
     email: text("email").notNull().unique(), // stored lowercase; one registration each
     phone: text("phone").notNull(),
     phoneIsWhatsapp: boolean("phone_is_whatsapp").notNull().default(true),
-    college: text("college").notNull(),
-    programme: text("programme").notNull(),
-    yearOfStudy: text("year_of_study").notNull(),
+    // Students only
+    college: text("college"),
+    programme: text("programme"),
+    yearOfStudy: text("year_of_study"),
+    // Professionals only
+    occupation: text("occupation"),
+    organisation: text("organisation"),
 
     // SUAS students only
     rollNo: text("roll_no"),
@@ -82,6 +87,8 @@ export const attendees = pgTable(
     whyAttend: text("why_attend").notNull(),
 
     feeInr: integer("fee_inr").notNull(),
+    paymentRef: text("payment_ref").notNull().unique(), // UPI UTR, typed in by the attendee
+    paymentVerified: boolean("payment_verified").notNull().default(false), // ticked by an organiser
     consentFee: boolean("consent_fee").notNull(),
     consentContact: boolean("consent_contact").notNull(),
     status: text("status", { enum: APPLICATION_STATUSES }).notNull().default("new"),

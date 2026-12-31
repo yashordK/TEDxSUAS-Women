@@ -6,6 +6,7 @@ const TONE: Record<string, string> = {
   application_submitted: "bg-sky-400",
   attendee_registered: "bg-sky-400",
   query_raised: "bg-sky-400",
+  payment_checked: "bg-emerald-400",
   status_changed: "bg-red",
   query_resolved: "bg-emerald-400",
   admin_added: "bg-amber-400",

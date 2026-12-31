@@ -151,7 +151,7 @@ export async function getApplication(id: string) {
 
 /* ------------------------------ attendees ----------------------------- */
 
-export type AttendeeFilters = { q?: string; status?: string; type?: string };
+export type AttendeeFilters = { q?: string; status?: string; type?: string; payment?: string };
 
 export async function listAttendees(f: AttendeeFilters) {
   await requireAdmin();
@@ -159,7 +159,10 @@ export async function listAttendees(f: AttendeeFilters) {
   if (f.status && (APPLICATION_STATUSES as readonly string[]).includes(f.status)) {
     parts.push(eq(T.status, f.status as ApplicationStatus));
   }
-  if (f.type === "suas" || f.type === "other") parts.push(eq(T.isSuas, f.type === "suas"));
+  if (f.type === "suas") parts.push(eq(T.isSuas, true));
+  if (f.type === "other") parts.push(eq(T.isSuas, false), eq(T.isStudent, true));
+  if (f.type === "professional") parts.push(eq(T.isStudent, false));
+  if (f.payment === "yes" || f.payment === "no") parts.push(eq(T.paymentVerified, f.payment === "yes"));
   if (f.q?.trim()) {
     const like = `%${f.q.trim()}%`;
     parts.push(
@@ -169,6 +172,9 @@ export async function listAttendees(f: AttendeeFilters) {
         ilike(T.refCode, like),
         ilike(T.college, like),
         ilike(T.rollNo, like),
+        ilike(T.occupation, like),
+        ilike(T.organisation, like),
+        ilike(T.paymentRef, like),
         ilike(T.phone, like),
       )!,
     );

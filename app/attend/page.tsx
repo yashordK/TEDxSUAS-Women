@@ -1,18 +1,34 @@
 import type { Metadata } from "next";
-import { site } from "@/lib/site";
-import { STUDENT_TYPES } from "@/lib/schemas/attendee";
-import { AttendeeForm } from "@/components/attend/attendee-form";
+import QRCode from "qrcode";
+import { inr, site } from "@/lib/site";
+import { registrationState } from "@/lib/attendees";
+import { ATTENDEE_TYPES } from "@/lib/schemas/attendee";
+import { AttendeeForm, ClosedNotice } from "@/components/attend/attendee-form";
 import { Hairline } from "@/components/ui/reveal";
 
 export const metadata: Metadata = {
-  title: "Apply to Attend",
-  description: `Student registrations: ${site.name}, ${site.date.display}, ${site.venue.display}.`,
+  title: "Register to Attend",
+  description: `Attendee registrations: ${site.name}, ${site.date.display}, ${site.venue.display}.`,
 };
 
-/** /attend?for=suas and /attend?for=other open with that student type chosen. */
+// Always fresh: the form closes when places run out.
+export const dynamic = "force-dynamic";
+
+/** Payment QR for one amount, as a data URL. */
+const qr = (amount: number) =>
+  QRCode.toDataURL(
+    `upi://pay?pa=${encodeURIComponent(site.upi.id)}&pn=${encodeURIComponent(site.upi.name)}&am=${amount}&cu=INR&tn=${encodeURIComponent(site.name)}`,
+    { margin: 2, width: 480 },
+  );
+
+/** /attend?for=suas, ?for=other and ?for=professional open with that type chosen. */
 export default async function AttendPage({ searchParams }: { searchParams: Promise<{ for?: string }> }) {
   const { for: type } = await searchParams;
-  const preset = STUDENT_TYPES.find((t) => t === type);
+  const preset = ATTENDEE_TYPES.find((t) => t === type);
+  const state = await registrationState();
+  const amounts = [...new Set<number>(Object.values(site.fees))];
+  const qrCodes = state !== "soon" ? Object.fromEntries(await Promise.all(amounts.map(async (a) => [a, await qr(a)]))) : {};
+
   return (
     <main id="main" className="relative isolate overflow-hidden pb-28 pt-32 md:pt-44">
       <div
@@ -27,13 +43,18 @@ export default async function AttendPage({ searchParams }: { searchParams: Promi
           </h1>
           <Hairline className="mt-8 w-24" />
           <p className="mt-8 max-w-2xl text-lg text-grey">
-            Seats are limited, so the organising committee shortlists attendees from these applications. Tell us who you
-            are and why you want to be there. It takes about 3 minutes.
+            Open to students and professionals. Registrations close at {site.attendeeLimit}, and the organising committee
+            shortlists attendees from them. The fee is {inr(site.fees.suas)} for SUAS students and {inr(site.fees.other)}{" "}
+            for everyone else, paid by UPI as you register.
           </p>
         </header>
 
         <div className="mt-16 md:mt-20">
-          <AttendeeForm preset={preset} />
+          {state === "soon" ? (
+            <ClosedNotice title="Opening soon." body="Attendee registrations aren't open yet. Please check back shortly." />
+          ) : (
+            <AttendeeForm preset={preset} qrCodes={qrCodes} full={state === "full"} />
+          )}
         </div>
       </div>
     </main>

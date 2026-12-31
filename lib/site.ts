@@ -33,8 +33,12 @@ export const site = {
     website: "https://www.suas.ac.in",
   },
 
-  // Attendee fee in rupees, non-refundable. Paid only after shortlisting.
-  fees: { suas: 1200, other: 1500 },
+  // Attendee fee in rupees, paid by UPI on registering. Never refunded (organisers' decision).
+  fees: { suas: 1200, other: 1500, professional: 1500 },
+  // The attendee form closes at this many registrations.
+  attendeeLimit: 200,
+  // Where fees are paid. The attendee form stays closed ("Opening soon") until both are set.
+  upi: { id: process.env.NEXT_PUBLIC_UPI_ID ?? "", name: process.env.NEXT_PUBLIC_UPI_NAME ?? "" },
 
   // TEDxSUAS reel shown in the About section until we have our own film.
   featuredReel: "https://www.instagram.com/reel/Dedt41Fonyq/",

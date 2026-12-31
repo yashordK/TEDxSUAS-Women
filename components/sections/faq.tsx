@@ -26,7 +26,7 @@ const FAQS = [
   },
   {
     q: "How do I attend?",
-    a: `Students can apply through the attendee form (Attend, in the menu). The organising committee shortlists attendees. If you're selected, the fee is ${inr(site.fees.suas)} for SUAS students and ${inr(site.fees.other)} for students from other colleges, and it's non-refundable.`,
+    a: `Register through the attendee form (Attend, in the menu). It's open to students and professionals and closes at ${site.attendeeLimit} registrations. The fee is ${inr(site.fees.suas)} for SUAS students and ${inr(site.fees.other)} for everyone else, paid by UPI as you register. The organising committee shortlists attendees and calls those selected. The fee isn't refunded, even if you aren't shortlisted.`,
   },
   {
     q: "Who do I contact with questions?",

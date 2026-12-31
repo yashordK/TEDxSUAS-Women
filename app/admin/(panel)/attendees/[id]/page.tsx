@@ -30,9 +30,16 @@ export default async function AttendeeDetail({ params }: { params: Promise<{ id:
         )}
       </span>,
     ],
-    ["College", a.college],
-    ["Programme", a.programme],
-    ["Year", a.yearOfStudy],
+    ...((a.isStudent
+      ? [
+          ["College", a.college],
+          ["Programme", a.programme],
+          ["Year", a.yearOfStudy],
+        ]
+      : [
+          ["Occupation", a.occupation],
+          ["Organisation", a.organisation],
+        ]) as [string, string | null][]),
     ...(a.isSuas
       ? ([
           ["Roll number", a.rollNo],
@@ -40,7 +47,8 @@ export default async function AttendeeDetail({ params }: { params: Promise<{ id:
         ] as [string, string][])
       : []),
     ["Attended TEDx before", a.attendedBefore ? `Yes${a.previousEvent ? `: ${a.previousEvent}` : ""}` : "No"],
-    ["Fee if selected", inr(a.feeInr)],
+    ["Fee", `${inr(a.feeInr)} (${a.paymentVerified ? "received" : "not verified yet"})`],
+    ["UPI transaction ID", <span key="u" className="font-mono">{a.paymentRef}</span>],
   ];
 
   return (
@@ -54,13 +62,13 @@ export default async function AttendeeDetail({ params }: { params: Promise<{ id:
           <p className="font-mono text-xs text-grey">{a.refCode}</p>
           <h1 className="mt-1 font-[family-name:var(--font-playfair)] text-3xl font-bold text-white md:text-4xl">{a.fullName}</h1>
           <p className="mt-2 text-white/80">
-            {a.isSuas ? "SUAS student" : "Outside student"} <span className="text-grey">· received {fmtDate(a.createdAt)}</span>
+            {a.isSuas ? "SUAS student" : a.isStudent ? "Outside student" : "Professional"} <span className="text-grey">· received {fmtDate(a.createdAt)}</span>
           </p>
         </div>
         <div className="flex items-center gap-3">
           <StatusBadge status={a.status} />
           <a href={`mailto:${a.email}?subject=${encodeURIComponent(`Attending TEDxSUAS Women (${a.refCode})`)}`} className={btnGhost}>
-            Email student
+            Email attendee
           </a>
         </div>
       </header>
@@ -68,7 +76,7 @@ export default async function AttendeeDetail({ params }: { params: Promise<{ id:
       <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
         <div className="space-y-6">
           <Card>
-            <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-white/60">Student</h2>
+            <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-white/60">Attendee</h2>
             <dl className="mt-4 divide-y divide-white/10">
               {about.map(([k, v]) => (
                 <div key={k} className="grid gap-1 py-2.5 text-sm sm:grid-cols-[10rem_1fr] sm:gap-4">
@@ -87,7 +95,7 @@ export default async function AttendeeDetail({ params }: { params: Promise<{ id:
         <aside className="space-y-4 xl:sticky xl:top-8 xl:self-start">
           <Card>
             <h2 className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-white/60">Review</h2>
-            <ReviewForm kind="attendee" key={`${a.status}:${a.updatedAt?.toISOString() ?? ""}`} id={a.id} status={a.status} notes={a.notes ?? ""} />
+            <ReviewForm kind="attendee" paymentVerified={a.paymentVerified} key={`${a.status}:${a.updatedAt?.toISOString() ?? ""}`} id={a.id} status={a.status} notes={a.notes ?? ""} />
             {a.updatedBy && (
               <p className="mt-4 text-xs text-grey">
                 Last updated by {a.updatedBy} · {fmtDate(a.updatedAt)}

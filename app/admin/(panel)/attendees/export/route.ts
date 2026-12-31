@@ -10,6 +10,7 @@ const COLUMNS: [string, string][] = [
   ["createdAt", "Received"],
   ["status", "Status"],
   ["isSuas", "SUAS student"],
+  ["isStudent", "Student"],
   ["fullName", "Name"],
   ["email", "Email"],
   ["phone", "Phone"],
@@ -19,10 +20,14 @@ const COLUMNS: [string, string][] = [
   ["yearOfStudy", "Year"],
   ["rollNo", "Roll number"],
   ["cgpa", "CGPA"],
+  ["occupation", "Occupation"],
+  ["organisation", "Organisation"],
   ["attendedBefore", "Attended TEDx before"],
   ["previousEvent", "Which event"],
   ["whyAttend", "Why attend"],
   ["feeInr", "Fee (INR)"],
+  ["paymentRef", "UPI transaction ID"],
+  ["paymentVerified", "Payment received"],
   ["notes", "Organiser notes"],
   ["updatedBy", "Last updated by"],
 ];
@@ -35,6 +40,7 @@ export async function GET(req: NextRequest) {
     q: p.get("q") ?? undefined,
     status: p.get("status") ?? undefined,
     type: p.get("type") ?? undefined,
+    payment: p.get("payment") ?? undefined,
   });
   return csvResponse("attendees", COLUMNS, rows);
 }

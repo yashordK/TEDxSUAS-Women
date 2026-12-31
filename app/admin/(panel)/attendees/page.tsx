@@ -2,30 +2,31 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/auth";
 import { listAttendees, STATUS_LABEL } from "@/lib/admin/data";
 import { APPLICATION_STATUSES } from "@/lib/admin/status";
+import { inr, site } from "@/lib/site";
 import { PageTitle, StatusBadge, btnGhost, btnPrimary, fmtDate, input } from "@/components/admin/ui";
 
-type SP = Promise<{ q?: string; status?: string; type?: string }>;
+type SP = Promise<{ q?: string; status?: string; type?: string; payment?: string }>;
 
 export default async function AttendeesPage({ searchParams }: { searchParams: SP }) {
   await requireAdmin();
   const sp = await searchParams;
   const rows = await listAttendees(sp);
   const qs = new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]).toString();
-  const filtered = Boolean(sp.q || sp.status || sp.type);
+  const filtered = Boolean(sp.q || sp.status || sp.type || sp.payment);
 
   return (
     <div className="space-y-6">
-      <PageTitle title="Attendees" sub={`${rows.length} ${filtered ? "matching" : "total"}`}>
+      <PageTitle title="Attendees" sub={filtered ? `${rows.length} matching` : `${rows.length} of ${site.attendeeLimit} places`}>
         <a href={`/admin/attendees/export${qs ? `?${qs}` : ""}`} className={btnGhost}>
           Export CSV
         </a>
       </PageTitle>
 
-      <form className="grid gap-3 md:grid-cols-[1fr_200px_200px_auto_auto]" role="search">
+      <form className="grid gap-3 md:grid-cols-[1fr_170px_170px_170px_auto_auto]" role="search">
         <input
           name="q"
           defaultValue={sp.q}
-          placeholder="Search name, email, ref ID, college, roll no, phone"
+          placeholder="Search name, email, college, roll no, UTR"
           aria-label="Search attendees"
           className={input}
         />
@@ -37,10 +38,16 @@ export default async function AttendeesPage({ searchParams }: { searchParams: SP
             </option>
           ))}
         </select>
-        <select name="type" defaultValue={sp.type ?? ""} aria-label="Student type" className={`${input} [&>option]:bg-black`}>
-          <option value="">All students</option>
+        <select name="type" defaultValue={sp.type ?? ""} aria-label="Attendee type" className={`${input} [&>option]:bg-black`}>
+          <option value="">Everyone</option>
           <option value="suas">SUAS students</option>
           <option value="other">Other colleges</option>
+          <option value="professional">Professionals</option>
+        </select>
+        <select name="payment" defaultValue={sp.payment ?? ""} aria-label="Payment" className={`${input} [&>option]:bg-black`}>
+          <option value="">Any payment</option>
+          <option value="no">To verify</option>
+          <option value="yes">Received</option>
         </select>
         <button type="submit" className={btnPrimary}>
           Filter
@@ -57,10 +64,10 @@ export default async function AttendeesPage({ searchParams }: { searchParams: SP
           <table className="w-full min-w-[860px] text-left text-sm">
             <thead className="bg-white/[0.04] text-xs uppercase tracking-[0.15em] text-white/60">
               <tr>
-                <th className="px-4 py-3 font-semibold">Student</th>
-                <th className="px-4 py-3 font-semibold">College</th>
+                <th className="px-4 py-3 font-semibold">Attendee</th>
+                <th className="px-4 py-3 font-semibold">College / work</th>
                 <th className="px-4 py-3 font-semibold">CGPA</th>
-                <th className="px-4 py-3 font-semibold">Why attend</th>
+                <th className="px-4 py-3 font-semibold">Payment</th>
                 <th className="px-4 py-3 font-semibold">Status</th>
                 <th className="px-4 py-3 font-semibold">Received</th>
               </tr>
@@ -76,15 +83,18 @@ export default async function AttendeesPage({ searchParams }: { searchParams: SP
                     <span className="block font-mono text-[10px] text-grey">{r.refCode}</span>
                   </td>
                   <td className="px-4 py-3 text-white/70">
-                    {r.isSuas ? <span className="rounded bg-red/20 px-1.5 py-0.5 text-[10px] font-semibold text-red-text">SUAS</span> : r.college}
+                    {r.isSuas ? <span className="rounded bg-red/20 px-1.5 py-0.5 text-[10px] font-semibold text-red-text">SUAS</span> : r.college ?? r.organisation}
                     <span className="block text-xs text-grey">
-                      {r.programme}, {r.yearOfStudy}
+                      {r.isStudent ? `${r.programme}, ${r.yearOfStudy}` : r.occupation}
                       {r.rollNo && ` · ${r.rollNo}`}
                     </span>
                   </td>
                   <td className="px-4 py-3 tabular-nums text-white/85">{r.cgpa ?? "-"}</td>
-                  <td className="max-w-xs px-4 py-3 text-white/70">
-                    <span className="line-clamp-2">{r.whyAttend}</span>
+                  <td className="px-4 py-3">
+                    <span className={r.paymentVerified ? "text-emerald-200" : "text-amber-200"}>
+                      {inr(r.feeInr)} · {r.paymentVerified ? "Received" : "To verify"}
+                    </span>
+                    <span className="block font-mono text-[10px] text-grey">{r.paymentRef}</span>
                   </td>
                   <td className="px-4 py-3">
                     <StatusBadge status={r.status} />
@@ -97,7 +107,7 @@ export default async function AttendeesPage({ searchParams }: { searchParams: SP
         </div>
       ) : (
         <p className="rounded-xl border border-dashed border-white/15 px-4 py-12 text-center text-sm text-grey">
-          {filtered ? "Nothing matches these filters." : "No attendee applications yet."}
+          {filtered ? "Nothing matches these filters." : "No attendees yet."}
         </p>
       )}
     </div>

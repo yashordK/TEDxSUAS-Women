@@ -94,11 +94,13 @@ export function ReviewForm({
   status,
   notes,
   kind = "application",
+  paymentVerified,
 }: {
   id: string;
   status: ApplicationStatus;
   notes: string;
   kind?: "application" | "attendee";
+  paymentVerified?: boolean;
 }) {
   const [state, action] = useActionState(kind === "attendee" ? updateAttendee : updateApplication, {});
   // Uncontrolled on purpose: the parent re-keys this form with the saved values
@@ -115,6 +117,12 @@ export function ReviewForm({
           ))}
         </select>
       </Field>
+      {kind === "attendee" && (
+        <label className="flex items-center gap-3 text-sm text-white">
+          <input name="paymentVerified" type="checkbox" defaultChecked={paymentVerified} className="size-4 accent-red" />
+          Payment received (checked against our UPI account)
+        </label>
+      )}
       <Field label="Internal notes" hint="Only organisers see these.">
         <textarea name="notes" defaultValue={notes} rows={6} className={`${input} resize-y`} data-lenis-prevent />
       </Field>

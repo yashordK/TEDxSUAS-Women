@@ -2,12 +2,12 @@ import { z } from "zod";
 import { YEARS, aboutSchema, countWords } from "./speaker";
 
 /**
- * Attendee registration. One form for everyone: `studentType` decides which
- * extra fields are asked and which fee applies. Shared by the form and the
- * server action.
+ * Attendee registration. One form for everyone: `attendeeType` decides which
+ * extra fields are asked and which fee applies. Details are checked before the
+ * payment step, so nobody pays and then finds out they can't register.
  */
-export const STUDENT_TYPES = ["suas", "other"] as const;
-export type StudentType = (typeof STUDENT_TYPES)[number];
+export const ATTENDEE_TYPES = ["suas", "other", "professional"] as const;
+export type AttendeeType = (typeof ATTENDEE_TYPES)[number];
 
 export const WHY_WORDS = { min: 20, max: 200 } as const;
 
@@ -19,8 +19,6 @@ const common = {
   email,
   phone,
   phoneIsWhatsapp,
-  programme: z.string().trim().min(2, "Enter your programme").max(120),
-  yearOfStudy: z.enum(YEARS, { message: "Choose your year" }),
   attendedBefore: z.enum(["yes", "no"], { message: "Please choose one" }),
   previousEvent: z.string().trim().max(200).optional(),
   whyAttend: z
@@ -35,10 +33,16 @@ const common = {
   website: z.string().max(500).optional(),
 };
 
+const student = {
+  programme: z.string().trim().min(2, "Enter your programme").max(120),
+  yearOfStudy: z.enum(YEARS, { message: "Choose your year" }),
+};
+
 const suasSchema = z
   .object({
-    studentType: z.literal("suas"),
+    attendeeType: z.literal("suas"),
     ...common,
+    ...student,
     rollNo: z.string().trim().min(3, "Enter your roll number").max(30),
     cgpa: z
       .string()
@@ -53,17 +57,36 @@ const suasSchema = z
   });
 
 const otherSchema = z.object({
-  studentType: z.literal("other"),
+  attendeeType: z.literal("other"),
   ...common,
+  ...student,
   college: z
     .string()
     .trim()
     .min(2, "Enter your college or university")
     .max(160)
-    .refine((s) => !SUAS.test(s), "That's us! Choose “Yes, I'm at SUAS” above for the SUAS fee"),
+    .refine((s) => !SUAS.test(s), "That's us! Choose “SUAS student” above for the SUAS fee"),
 });
 
-export const attendeeSchema = z.discriminatedUnion("studentType", [suasSchema, otherSchema], {
-  message: "Please choose one",
+const professionalSchema = z.object({
+  attendeeType: z.literal("professional"),
+  ...common,
+  occupation: z.string().trim().min(2, "Tell us what you do").max(120),
+  organisation: z.string().trim().max(160).optional(),
 });
+
+export const attendeeDetailsSchema = z.discriminatedUnion(
+  "attendeeType",
+  [suasSchema, otherSchema, professionalSchema],
+  { message: "Please choose one" },
+);
+
+const paymentSchema = z.object({
+  paymentRef: z
+    .string()
+    .transform((s) => s.replace(/\s/g, ""))
+    .pipe(z.string().regex(/^\d{12}$/, "Enter the 12-digit UTR / UPI reference number")),
+});
+
+export const attendeeSchema = attendeeDetailsSchema.and(paymentSchema);
 export type AttendeeRegistration = z.infer<typeof attendeeSchema>;
