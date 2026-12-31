@@ -82,8 +82,7 @@ export const attendees = pgTable(
     rollNo: text("roll_no"),
     cgpa: numeric("cgpa", { precision: 4, scale: 2 }), // null for first years without a result
 
-    attendedBefore: boolean("attended_before").notNull(),
-    previousEvent: text("previous_event"),
+    tedxExperience: text("tedx_experience"), // attended or watched TEDx before, in their words
     whyAttend: text("why_attend").notNull(),
 
     feeInr: integer("fee_inr").notNull(),

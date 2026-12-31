@@ -19,8 +19,7 @@ const common = {
   email,
   phone,
   phoneIsWhatsapp,
-  attendedBefore: z.enum(["yes", "no"], { message: "Please choose one" }),
-  previousEvent: z.string().trim().max(200).optional(),
+  tedxExperience: z.string().trim().min(2, "A short answer is fine, even just “No”").max(300, "Keep it to a line or two"),
   whyAttend: z
     .string()
     .trim()
@@ -65,7 +64,7 @@ const otherSchema = z.object({
     .trim()
     .min(2, "Enter your college or university")
     .max(160)
-    .refine((s) => !SUAS.test(s), "That's us! Choose “SUAS student” above for the SUAS fee"),
+    .refine((s) => !SUAS.test(s), "That's us! Choose “SUAS student” above"),
 });
 
 const professionalSchema = z.object({

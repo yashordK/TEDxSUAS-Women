@@ -24,8 +24,7 @@ const DEFAULTS = {
   cgpa: "",
   occupation: "",
   organisation: "",
-  attendedBefore: "",
-  previousEvent: "",
+  tedxExperience: "",
   whyAttend: "",
   consentFee: false,
   consentContact: false,
@@ -173,15 +172,6 @@ export function AttendeeForm({ preset, qrCodes, full }: Props) {
 
           {type && (
             <>
-              <div aria-live="polite" className="border border-white/15 px-5 py-5 sm:px-6">
-                <p className="eyebrow text-red-text">Your fee</p>
-                <p className="display mt-3 text-4xl">{inr(fee)}</p>
-                <p className="mt-3 text-sm text-white/90">
-                  Paid by UPI in the next step. Paying doesn&apos;t guarantee a place: attendees are shortlisted by the
-                  organising committee, and the fee is <strong>not refunded, even if you aren&apos;t shortlisted.</strong>
-                </p>
-              </div>
-
               <TextField label="Full name" required autoComplete="name" error={err("fullName")} {...register("fullName")} />
               <TextField label="Email" type="email" required autoComplete="email" inputMode="email" error={err("email")} {...register("email")} />
               <div>
@@ -229,27 +219,13 @@ export function AttendeeForm({ preset, qrCodes, full }: Props) {
                 </div>
               )}
 
-              <Controller
-                control={control}
-                name="attendedBefore"
-                render={({ field }) => (
-                  <ChoiceField
-                    name={field.name}
-                    label="Have you attended a TEDx event before?"
-                    required
-                    value={field.value}
-                    onChange={field.onChange}
-                    error={err("attendedBefore")}
-                    options={[
-                      { value: "yes", label: "Yes" },
-                      { value: "no", label: "No, this would be my first" },
-                    ]}
-                  />
-                )}
+              <TextField
+                label="Have you attended a TEDx event before? Or watched one online?"
+                required
+                placeholder="A line or two is fine"
+                error={err("tedxExperience")}
+                {...register("tedxExperience")}
               />
-              {values.attendedBefore === "yes" && (
-                <TextField label="Which one?" placeholder="e.g. TEDxSUAS 2026" error={err("previousEvent")} {...register("previousEvent")} />
-              )}
 
               <TextArea
                 label="Why do you want to attend?"
@@ -262,7 +238,16 @@ export function AttendeeForm({ preset, qrCodes, full }: Props) {
                 {...register("whyAttend")}
               />
 
-              <div className="space-y-4 border-t border-line pt-10">
+              <div aria-live="polite" className="border border-white/15 px-5 py-5 sm:px-6">
+                <p className="eyebrow text-red-text">Your fee</p>
+                <p className="display mt-3 text-4xl">{inr(fee)}</p>
+                <p className="mt-3 text-sm text-white/90">
+                  Paid by UPI in the next step. Attendees are shortlisted by the organising committee, and the fee is
+                  non-refundable.
+                </p>
+              </div>
+
+              <div className="space-y-4">
                 <CheckField
                   label={`I understand that paying ${inr(fee)} doesn't guarantee a place, and that it won't be refunded even if I'm not shortlisted.`}
                   error={err("consentFee")}

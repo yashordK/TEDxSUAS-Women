@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import QRCode from "qrcode";
-import { inr, site } from "@/lib/site";
+import { site } from "@/lib/site";
 import { registrationState } from "@/lib/attendees";
 import { ATTENDEE_TYPES } from "@/lib/schemas/attendee";
 import { AttendeeForm, ClosedNotice } from "@/components/attend/attendee-form";
@@ -43,9 +43,7 @@ export default async function AttendPage({ searchParams }: { searchParams: Promi
           </h1>
           <Hairline className="mt-8 w-24" />
           <p className="mt-8 max-w-2xl text-lg text-grey">
-            Open to students and professionals. Registrations close at {site.attendeeLimit}, and the organising committee
-            shortlists attendees from them. The fee is {inr(site.fees.suas)} for SUAS students and {inr(site.fees.other)}{" "}
-            for everyone else, paid by UPI as you register.
+            Open to students and professionals. Tell us who you are and why you want to be there.
           </p>
         </header>
 

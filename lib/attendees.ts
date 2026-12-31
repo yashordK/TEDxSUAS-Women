@@ -47,8 +47,7 @@ function toRow(a: AttendeeRegistration, refCode: string): NewAttendeeRow {
     cgpa: a.attendeeType === "suas" ? a.cgpa || null : null,
     occupation: professional ? a.occupation : null,
     organisation: professional ? a.organisation || null : null,
-    attendedBefore: a.attendedBefore === "yes",
-    previousEvent: a.attendedBefore === "yes" ? a.previousEvent || null : null,
+    tedxExperience: a.tedxExperience,
     whyAttend: a.whyAttend,
     // Stored per person, so a later price change doesn't rewrite what they paid.
     feeInr: site.fees[a.attendeeType],

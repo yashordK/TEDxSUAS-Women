@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useId, useState } from "react";
-import { inr, site } from "@/lib/site";
+import { site } from "@/lib/site";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { AskForm } from "./ask-form";
 
@@ -26,7 +26,7 @@ const FAQS = [
   },
   {
     q: "How do I attend?",
-    a: `Register through the attendee form (Attend, in the menu). It's open to students and professionals and closes at ${site.attendeeLimit} registrations. The fee is ${inr(site.fees.suas)} for SUAS students and ${inr(site.fees.other)} for everyone else, paid by UPI as you register. The organising committee shortlists attendees and calls those selected. The fee isn't refunded, even if you aren't shortlisted.`,
+    a: "Register through the attendee form (Attend, in the menu). It's open to students and professionals. There's a non-refundable fee, paid by UPI as you register. The organising committee shortlists attendees and calls those selected.",
   },
   {
     q: "Who do I contact with questions?",

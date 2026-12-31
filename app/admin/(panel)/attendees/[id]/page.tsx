@@ -46,7 +46,7 @@ export default async function AttendeeDetail({ params }: { params: Promise<{ id:
           ["CGPA", a.cgpa ?? "No result yet"],
         ] as [string, string][])
       : []),
-    ["Attended TEDx before", a.attendedBefore ? `Yes${a.previousEvent ? `: ${a.previousEvent}` : ""}` : "No"],
+    ["TEDx before?", a.tedxExperience],
     ["Fee", `${inr(a.feeInr)} (${a.paymentVerified ? "received" : "not verified yet"})`],
     ["UPI transaction ID", <span key="u" className="font-mono">{a.paymentRef}</span>],
   ];
